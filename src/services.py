@@ -1,6 +1,7 @@
 import math
 import logging
 import pandas as pd
+import re
 from datetime import datetime
 from typing import List, Dict, Any
 
@@ -136,4 +137,48 @@ def simple_search(data: pd.DataFrame, search_string: str) -> list:
         })
 
     logger.info(f"Поиск '{search_string}': найдено {len(result)} транзакций.")
+    return result
+
+
+def search_phone_numbers(data: pd.DataFrame) -> list:
+    """
+    Ищет транзакции, в описании которых есть мобильные номера.
+    """
+    if data.empty:
+        return []
+
+    df = data.copy()
+
+    # 1. Регулярное выражение для мобильных номеров РФ:
+    # Ищет +7 или 8, затем пробелы/скобки, и 10 цифр в любом формате
+    # Примеры, которые оно поймает: +7 921 11-22-33, 8(921)1122333, +79211122333
+    phone_pattern = re.compile(r'(\+7|8)[\s\-\(]*\d{3}[\s\-\)]*\d{3}[\s\-]*\d{2}[\s\-]*\d{2}')
+
+    result = []
+    for _, row in df.iterrows():
+        description = str(row['Описание'])
+
+        # Если в описании найден номер телефона
+        if phone_pattern.search(description):
+            # Принудительно парсим дату (как мы делали в простом поиске)
+            date_val = row['Дата операции']
+            # Если дата - строка, парсим, если datetime - берем как есть
+            if isinstance(date_val, str):
+                try:
+                    parsed_date = datetime.strptime(date_val, '%d.%m.%Y %H:%M:%S')
+                except ValueError:
+                    parsed_date = None
+            else:
+                parsed_date = date_val
+
+            date_str = parsed_date.strftime('%d.%m.%Y') if parsed_date else ""
+
+            result.append({
+                "date": date_str,
+                "amount": round(row['Сумма операции'], 2),
+                "category": row['Категория'],
+                "description": description
+            })
+
+    logger.info(f"Найдено транзакций с номерами телефонов: {len(result)}")
     return result

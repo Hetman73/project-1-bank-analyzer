@@ -2,7 +2,7 @@ import sys
 import json
 import os
 from src.utils import load_transactions, load_user_settings
-from src.services import investment_bank, get_cashback_categories, simple_search
+from src.services import investment_bank, get_cashback_categories, simple_search, search_phone_numbers
 from src.views import main_page, events_page
 
 def run_kopilka():
@@ -51,6 +51,16 @@ def run_search():
     search_query = "Лента"
     result = simple_search(df, search_query)
 
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+def run_phone_search():
+    print("--- Тест Поиска по телефонам ---")
+    df = load_transactions()
+    if df.empty:
+        return
+
+    result = search_phone_numbers(df)
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
@@ -103,6 +113,8 @@ def main():
             run_cashback()
         elif command == "search":
             run_search()
+        elif command == "phones":
+            run_phone_search()
         elif command == "main_page":
             run_main_page()
         elif command == "events":
