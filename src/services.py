@@ -182,3 +182,54 @@ def search_phone_numbers(data: pd.DataFrame) -> list:
 
     logger.info(f"Найдено транзакций с номерами телефонов: {len(result)}")
     return result
+
+
+def search_transfers_to_individuals(data: pd.DataFrame) -> list:
+    """
+    Ищет транзакции, относящиеся к переводам физическим лицам.
+    Критерии: категория 'Переводы', в описании есть имя и первая буква фамилии с точкой.
+    """
+    if data.empty:
+        return []
+
+    df = data.copy()
+
+    # 1. Фильтруем по категории "Переводы"
+    transfers_df = df[df['Категория'] == 'Переводы'].copy()
+
+    if transfers_df.empty:
+        logger.warning("Транзакций с категорией 'Переводы' не найдено.")
+        return []
+
+    # 2. Регулярное выражение: Имя (с заглавной буквы) + пробел + Заглавная буква + точка
+    # \b[A-ZА-ЯЁ][a-zа-яё]+ — имя с заглавной буквы
+    # \s+ — пробел
+    # [A-ZА-ЯЁ]\. — первая буква фамилии и точка
+    name_pattern = re.compile(r'\b[A-ZА-ЯЁ][a-zа-яё]+\s+[A-ZА-ЯЁ]\.')
+
+    result = []
+    for _, row in transfers_df.iterrows():
+        description = str(row['Описание'])
+
+        # Если в описании найдено имя и первая буква фамилии
+        if name_pattern.search(description):
+            date_val = row['Дата операции']
+            if isinstance(date_val, str):
+                try:
+                    parsed_date = datetime.strptime(date_val, '%d.%m.%Y %H:%M:%S')
+                except ValueError:
+                    parsed_date = None
+            else:
+                parsed_date = date_val
+
+            date_str = parsed_date.strftime('%d.%m.%Y') if parsed_date else ""
+
+            result.append({
+                "date": date_str,
+                "amount": round(row['Сумма операции'], 2),
+                "category": row['Категория'],
+                "description": description
+            })
+
+    logger.info(f"Найдено переводов физлицам: {len(result)}")
+    return result
