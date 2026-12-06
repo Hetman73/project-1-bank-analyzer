@@ -2,7 +2,7 @@ import sys
 import json
 import os
 from src.utils import load_transactions, load_user_settings
-from src.services import investment_bank
+from src.services import investment_bank, get_cashback_categories
 from src.views import main_page, events_page
 
 def run_kopilka():
@@ -23,6 +23,21 @@ def run_kopilka():
         print(f"Сумма в Инвесткопилку: {total_kopilka} руб.")
     except ValueError as e:
         print(f"Ошибка: {e}")
+
+
+
+def run_cashback():
+    """Запуск теста Выгодных категорий кешбэка."""
+    print("--- Тест Выгодных категорий кешбэка ---")
+    df = load_transactions()
+    if df.empty:
+        return
+
+    # Тестируем за декабрь 2021
+    result = get_cashback_categories(df, year=2021, month=12)
+
+    # Красиво выводим результат
+    print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
 
@@ -71,6 +86,8 @@ def main():
         command = sys.argv[1] # сохраняем в переменную что напечатали и сравниваем
         if command == "kopilka":
             run_kopilka()
+        elif command == "cashback":
+            run_cashback()
         elif command == "main_page":
             run_main_page()
         elif command == "events":
