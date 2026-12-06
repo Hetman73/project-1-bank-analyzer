@@ -1,5 +1,6 @@
 import sys
 import json
+import os
 from src.utils import load_transactions, load_user_settings
 from src.services import investment_bank
 from src.views import main_page
@@ -23,6 +24,8 @@ def run_kopilka():
     except ValueError as e:
         print(f"Ошибка: {e}")
 
+
+
 def run_main_page():
     """Запуск теста Главной страницы."""
     print("--- Тест Главной страницы ---")
@@ -31,7 +34,19 @@ def run_main_page():
     test_date = "2021-12-31 16:44:00"
 
     result = main_page(test_date, df, settings)
+
+    # 1. Выводим в консоль (для быстрой проверки)
     print(json.dumps(result, ensure_ascii=False, indent=2))
+
+    # 2. Сохраняем в файл
+    # Убедимся, что папка data существует
+    os.makedirs("data", exist_ok=True)
+
+    file_path = "data/main_page_response.json"
+    with open(file_path, "w", encoding="utf-8") as f:
+        json.dump(result, f, ensure_ascii=False, indent=2)
+
+    print(f"\n[INFO] JSON-ответ успешно сохранен в файл: {file_path}")
 
 def main():
     """Главная функция, которая решает, что запускать (функция диспетчер или маршрутизатор)."""
