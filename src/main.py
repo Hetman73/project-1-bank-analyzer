@@ -2,7 +2,7 @@ import sys
 import json
 import os
 from src.utils import load_transactions, load_user_settings
-from src.services import investment_bank, get_cashback_categories
+from src.services import investment_bank, get_cashback_categories, simple_search
 from src.views import main_page, events_page
 
 def run_kopilka():
@@ -39,6 +39,19 @@ def run_cashback():
     # Красиво выводим результат
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
+
+def run_search():
+    """Запуск теста Простого поиска."""
+    print("--- Тест Простого поиска ---")
+    df = load_transactions()
+    if df.empty:
+        return
+
+    # Ищем, например, "Лента" (или "супермаркеты")
+    search_query = "Лента"
+    result = simple_search(df, search_query)
+
+    print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
 def run_main_page():
@@ -88,6 +101,8 @@ def main():
             run_kopilka()
         elif command == "cashback":
             run_cashback()
+        elif command == "search":
+            run_search()
         elif command == "main_page":
             run_main_page()
         elif command == "events":

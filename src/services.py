@@ -93,4 +93,47 @@ def get_cashback_categories(data: pd.DataFrame, year: int, month: int) -> dict:
 # ==========================================
 # БЛОК 3. СЕРВИСЫ ПОИСКА (Простой поиск, Телефоны, Переводы)
 # ==========================================
-# (Здесь позже появятся функции: simple_search, search_phone_numbers, search_transfers_to_individuals)
+
+def simple_search(data: pd.DataFrame, search_string: str) -> list:
+    """
+    Ищет транзакции, содержащие строку в описании или категории.
+    """
+    if data.empty or not search_string:
+        return []
+
+    df = data.copy()
+
+    # 1. Принудительно превращаем дату в datetime (если она еще не такая)
+    if not pd.api.types.is_datetime64_any_dtype(df['Дата операции']):
+        df['Дата операции'] = pd.to_datetime(
+            df['Дата операции'], format='%d.%m.%Y %H:%M:%S', errors='coerce'
+        )
+
+    search_lower = search_string.lower()
+
+    mask = (
+            df['Описание'].astype(str).str.lower().str.contains(search_lower, na=False) |
+            df['Категория'].astype(str).str.lower().str.contains(search_lower, na=False)
+    )
+
+    filtered_df = df[mask]
+
+    if filtered_df.empty:
+        logger.warning(f"По запросу '{search_string}' ничего не найдено.")
+        return []
+
+    result = []
+    for _, row in filtered_df.iterrows():
+        # 2. Теперь row['Дата операции'] — это datetime, и .strftime() сработает
+        date_val = row['Дата операции']
+        date_str = date_val.strftime('%d.%m.%Y') if pd.notnull(date_val) else ""
+
+        result.append({
+            "date": date_str,
+            "amount": round(row['Сумма операции'], 2),
+            "category": row['Категория'],
+            "description": row['Описание']
+        })
+
+    logger.info(f"Поиск '{search_string}': найдено {len(result)} транзакций.")
+    return result
