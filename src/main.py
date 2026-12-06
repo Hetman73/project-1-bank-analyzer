@@ -3,7 +3,7 @@ import json
 import os
 from src.utils import load_transactions, load_user_settings
 from src.services import investment_bank
-from src.views import main_page
+from src.views import main_page, events_page
 
 def run_kopilka():
     """Запуск анализа Инвесткопилки."""
@@ -48,6 +48,23 @@ def run_main_page():
 
     print(f"\n[INFO] JSON-ответ успешно сохранен в файл: {file_path}")
 
+
+def run_events_page():
+    print("--- Тест Страницы События ---")
+    df = load_transactions()
+    settings = load_user_settings()
+    test_date = "2021-12-31 16:44:00"
+
+    # Запускаем за месяц ('M')
+    result = events_page(test_date, df, settings, period="M")
+
+    # Сохраняем в файл
+    os.makedirs("data", exist_ok=True)
+    with open("data/events_page_response.json", "w", encoding="utf-8") as f:
+        json.dump(result, f, ensure_ascii=False, indent=2)
+    print("[INFO] JSON сохранен в data/events_page_response.json")
+
+
 def main():
     """Главная функция, которая решает, что запускать (функция диспетчер или маршрутизатор)."""
     if len(sys.argv) > 1: # проверяем есть ли что то в командной строке после "python -m src.main"
@@ -56,6 +73,8 @@ def main():
             run_kopilka()
         elif command == "main_page":
             run_main_page()
+        elif command == "events":
+            run_events_page()
         else:
             print("Неизвестная команда. Доступные: kopilka, main_page")
     else:
