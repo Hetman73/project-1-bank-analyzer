@@ -1,34 +1,53 @@
-from src.utils import load_transactions
+import sys
+import json
+from src.utils import load_transactions, load_user_settings
 from src.services import investment_bank
+from src.views import main_page
 
-
-def main():
+def run_kopilka():
+    """Запуск анализа Инвесткопилки."""
     print("--- Запуск анализа Инвесткопилки ---")
-
-    # 1. Загружаем данные из Excel
     df = load_transactions()
     if df.empty:
-        print("Ошибка: Данные не загружены. Проверьте файл data/operations.xlsx")
         return
 
-    # 2. Превращаем DataFrame в список словарей, как требует ТЗ
-    # (Функция investment_bank принимает List[Dict[str, Any]], а не таблицу pandas)
     transactions_list = df.to_dict(orient="records")
-
-    # 3. Задаем месяц и лимит для проверки
-    month_to_test = "2021-12"  # Декабрь 2021 года
-    limit = 50  # Шаг округления
+    month_to_test = "2021-12"
+    limit = 50
 
     try:
-        # 4. Вызываем  функцию
         total_kopilka = investment_bank(month_to_test, transactions_list, limit)
-
         print(f"\nМесяц: {month_to_test}")
         print(f"Шаг округления: {limit} руб.")
         print(f"Сумма в Инвесткопилку: {total_kopilka} руб.")
     except ValueError as e:
         print(f"Ошибка: {e}")
 
+def run_main_page():
+    """Запуск теста Главной страницы."""
+    print("--- Тест Главной страницы ---")
+    df = load_transactions()
+    settings = load_user_settings()
+    test_date = "2021-12-31 16:44:00"
+
+    result = main_page(test_date, df, settings)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+
+def main():
+    """Главная функция, которая решает, что запускать (функция диспетчер или маршрутизатор)."""
+    if len(sys.argv) > 1: # проверяем есть ли что то в командной строке после "python -m src.main"
+        command = sys.argv[1] # сохраняем в переменную что напечатали и сравниваем
+        if command == "kopilka":
+            run_kopilka()
+        elif command == "main_page":
+            run_main_page()
+        else:
+            print("Неизвестная команда. Доступные: kopilka, main_page")
+    else:
+        print("Аргумент не передан. Запускаю обе проверки по очереди...\n")
+        run_kopilka()
+        print("\n" + "="*40 + "\n")
+        run_main_page()
 
 if __name__ == "__main__":
     main()
