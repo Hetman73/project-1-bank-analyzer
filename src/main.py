@@ -4,6 +4,7 @@ import os
 from src.utils import load_transactions, load_user_settings
 from src.services import investment_bank, get_cashback_categories, simple_search, search_phone_numbers, search_transfers_to_individuals
 from src.views import main_page, events_page
+from src.reports import spending_by_category
 
 def run_kopilka():
     """Запуск анализа Инвесткопилки."""
@@ -113,6 +114,24 @@ def run_events_page():
     print("[INFO] JSON сохранен в data/events_page_response.json")
 
 
+def run_report_cat():
+    """Запуск отчёта «Траты по категории»."""
+    print("--- Отчёт: Траты по категории ---")
+    df = load_transactions()
+    if df.empty:
+        return
+
+    category = sys.argv[2] if len(sys.argv) > 2 else "Супермаркеты"
+    date = None
+    if "--date" in sys.argv:
+        date = sys.argv[sys.argv.index("--date") + 1]
+
+    result = spending_by_category(df, category, date)
+    print(f"[INFO] Категория: {category}")
+    print(f"[INFO] Строк в отчёте: {len(result)}")
+    print("[INFO] Отчёт сохранён в data/reports/")
+
+
 def main():
     """Главная функция, которая решает, что запускать (функция диспетчер или маршрутизатор)."""
     if len(sys.argv) > 1: # проверяем есть ли что то в командной строке после "python -m src.main"
@@ -131,8 +150,11 @@ def main():
             run_main_page()
         elif command == "events":
             run_events_page()
+        elif command == "report_cat":
+            run_report_cat()
         else:
-            print("Неизвестная команда. Доступные: kopilka, main_page")
+            print("Неизвестная команда. Доступные: kopilka, cashback, search, "
+                  "phones, transfers, events, main_page, report_cat")
     else:
         print("Аргумент не передан. Запускаю обе проверки по очереди...\n")
         run_kopilka()

@@ -69,3 +69,18 @@ version_scheme = "pep440"
 version_provider = "poetry"
 update_changelog_on_bump = true
 major_version_zero = true
+
+
+[tool.coverage.run]
+# Исключаем файл main.py из подсчета
+omit = [
+    "src/main.py"
+]
+
+[tool.coverage.report]
+# Скрываем строки, которые не нужно тестировать (например, if __name__ == '__main__':)
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError"
+]
